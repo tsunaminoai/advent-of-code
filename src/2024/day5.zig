@@ -12,23 +12,22 @@ pub fn part1(in: []const u8) f32 {
     const rules_section = in[0..section_split];
     const updates_section = in[section_split + 2 ..];
 
-    var gpa = std.heap.GeneralPurposeAllocator(.{}){};
+    var gpa = std.heap.DebugAllocator(.{}){};
     defer _ = gpa.deinit();
     const alloc = gpa.allocator();
 
-    const rules = Rule.load(alloc, rules_section);
-    defer rules.deinit();
+    var rules = Rule.load(alloc, rules_section);
+    defer rules.deinit(alloc);
 
-    const updates = Update.load(alloc, updates_section);
+    var updates = Update.load(alloc, updates_section);
     defer {
-        for (updates.items) |up| up.deinit();
-        updates.deinit();
+        for (updates.items) |*up| up.deinit(alloc);
+        updates.deinit(alloc);
     }
 
     const valids = valid_updates(rules.items, updates);
     _ = valids; // autofix
     ret = valid_updates_middle_page_sum(rules.items, updates);
-    // std.debug.print("Found {} valid updates\nSum of middle page numbers: {}\n", .{ valids, ret });
     return @floatFromInt(ret);
 }
 /// The first section specifies the page ordering rules, one per line. The
@@ -65,12 +64,12 @@ const Rule = struct {
         };
     }
     pub fn load(alloc: std.mem.Allocator, in: []const u8) std.ArrayList(Rule) {
-        var rules = std.ArrayList(Rule).init(alloc);
-        errdefer rules.deinit();
+        var rules: std.ArrayList(Rule) = .empty;
+        errdefer rules.deinit(alloc);
         var line_iter = std.mem.splitScalar(u8, in, '\n');
         while (line_iter.next()) |line| {
             const rule = Rule.fromStr(line);
-            rules.append(rule) catch unreachable;
+            rules.append(alloc, rule) catch unreachable;
         }
         return rules;
     }
@@ -83,39 +82,37 @@ test {
     try std.testing.expect(rule.update_obeys_rule(&.{ 75, 47, 61, 53, 29 }));
     try std.testing.expect(!rule2.update_obeys_rule(&.{ 75, 97, 47, 61, 53 }));
 
-    const rules = Rule.load(std.testing.allocator, test_input[0..106]);
-    defer rules.deinit();
-    // std.debug.print("{any}\n", .{rules.items});
+    var rules = Rule.load(std.testing.allocator, test_input[0..106]);
+    defer rules.deinit(std.testing.allocator);
 }
 
 const Update = struct {
     pages: std.ArrayList(i32),
 
     pub fn init(alloc: std.mem.Allocator) Update {
+        _ = alloc;
         return Update{
-            .pages = std.ArrayList(i32).init(alloc),
+            .pages = .empty,
         };
     }
-    pub fn deinit(self: Update) void {
-        self.pages.deinit();
+    pub fn deinit(self: *Update, alloc: std.mem.Allocator) void {
+        self.pages.deinit(alloc);
     }
-    pub fn fromStr(self: *Update, in: []const u8) void {
+    pub fn fromStr(self: *Update, alloc: std.mem.Allocator, in: []const u8) void {
         var list = std.mem.splitScalar(u8, in, ',');
         while (list.next()) |page| {
             const p = std.fmt.parseInt(i32, page, 10) catch unreachable;
-            self.pages.append(p) catch unreachable;
+            self.pages.append(alloc, p) catch unreachable;
         }
     }
     pub fn load(alloc: std.mem.Allocator, in: []const u8) std.ArrayList(Update) {
-        var udpates = std.ArrayList(Update).init(alloc);
-        errdefer udpates.deinit();
+        var udpates: std.ArrayList(Update) = .empty;
+        errdefer udpates.deinit(alloc);
         var line_iter = std.mem.splitScalar(u8, in, '\n');
         while (line_iter.next()) |line| {
             var update = Update.init(alloc);
-            // std.debug.print("{s}\n", .{line});
-            update.fromStr(line);
-
-            udpates.append(update) catch unreachable;
+            update.fromStr(alloc, line);
+            udpates.append(alloc, update) catch unreachable;
         }
         return udpates;
     }
@@ -126,16 +123,14 @@ test {
     const rule2 = Rule{ .page1 = 97, .page2 = 75 };
     var updates = Update.load(std.testing.allocator, section_2);
     defer {
-        for (updates.items) |up| up.deinit();
-        updates.deinit();
+        for (updates.items) |*up| up.deinit(std.testing.allocator);
+        updates.deinit(std.testing.allocator);
     }
-    // std.debug.print("{any}\n", .{updates.items});
     var up = Update.init(std.testing.allocator);
-    defer up.deinit();
-    up.fromStr("75,97,47,61,53");
+    defer up.deinit(std.testing.allocator);
+    up.fromStr(std.testing.allocator, "75,97,47,61,53");
     rule.fix_update(&up);
     rule2.fix_update(&up);
-    // std.debug.print("{any}\n", .{up.pages.items});
     try std.testing.expectEqualSlices(
         i32,
         &.{ 97, 75, 47, 61, 53 },
@@ -151,15 +146,12 @@ fn valid_updates(rules: []const Rule, updates: std.ArrayList(Update)) i32 {
     var count: i32 = 0;
 
     for (updates.items) |update| {
-        // std.debug.print("Processing update '{any}'...", .{update.pages.items});
         const pages = update.pages.items;
         rl: for (rules) |rule| {
             if (!rule.update_obeys_rule(pages)) {
-                // std.debug.print("..failed on {}\n", .{rule});
                 break :rl;
             }
         }
-        // std.debug.print("..passed\n", .{});
         count += 1;
     }
 
@@ -168,20 +160,14 @@ fn valid_updates(rules: []const Rule, updates: std.ArrayList(Update)) i32 {
 fn valid_updates_middle_page_sum(rules: []const Rule, updates: std.ArrayList(Update)) i32 {
     var sum: i32 = 0;
     up: for (updates.items) |update| {
-        // std.debug.print("Processing update '{any}'...", .{update.pages.items});
         const pages = update.pages.items;
 
         for (rules) |rule| {
             if (!rule.update_obeys_rule(pages)) {
-                // std.debug.print("..failed on {}\n", .{rule});
                 continue :up;
             }
         }
         const mid_page = @divFloor(pages.len, 2);
-        // std.debug.print(
-        //     "..passed. Adding middle page {} at position {}\n",
-        //     .{ pages[mid_page], mid_page },
-        // );
         sum += pages[mid_page];
     }
 
@@ -191,7 +177,6 @@ fn fixed_updates_middle_page_sum(rules: []const Rule, updates: std.ArrayList(Upd
     var sum: i32 = 0;
     for (updates.items) |*update| {
         var to_sum = false;
-        // std.debug.print("Processing update '{any}'...", .{update.pages.items});
         const pages = update.pages.items;
         var fixed = false;
         while (!fixed) {
@@ -207,10 +192,6 @@ fn fixed_updates_middle_page_sum(rules: []const Rule, updates: std.ArrayList(Upd
 
         const mid_page = @divFloor(pages.len, 2);
         if (to_sum) {
-            // std.debug.print(
-            //     "update '{any}' was fixed and is counted\n",
-            //     .{pages},
-            // );
             sum += pages[mid_page];
         }
     }
@@ -225,23 +206,22 @@ pub fn part2(in: []const u8) f32 {
     const rules_section = in[0..section_split];
     const updates_section = in[section_split + 2 ..];
 
-    var gpa = std.heap.GeneralPurposeAllocator(.{}){};
+    var gpa = std.heap.DebugAllocator(.{}){};
     defer _ = gpa.deinit();
     const alloc = gpa.allocator();
 
-    const rules = Rule.load(alloc, rules_section);
-    defer rules.deinit();
+    var rules = Rule.load(alloc, rules_section);
+    defer rules.deinit(alloc);
 
-    const updates = Update.load(alloc, updates_section);
+    var updates = Update.load(alloc, updates_section);
     defer {
-        for (updates.items) |up| up.deinit();
-        updates.deinit();
+        for (updates.items) |*up| up.deinit(alloc);
+        updates.deinit(alloc);
     }
 
     const valids = valid_updates(rules.items, updates);
     _ = valids; // autofix
     ret = fixed_updates_middle_page_sum(rules.items, updates);
-    // std.debug.print("Found {} valid updates\nSum of fixed middle page numbers: {}\n", .{ valids, ret });
     return @floatFromInt(ret);
 }
 const test_input =

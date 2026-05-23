@@ -9,7 +9,7 @@ pub const Answer1 = 6154342787400;
 pub const Answer2 = 0;
 
 pub fn part1(in: []const u8) f32 {
-    var gpa = std.heap.GeneralPurposeAllocator(.{}){};
+    var gpa = std.heap.DebugAllocator(.{}){};
     defer _ = gpa.deinit();
     const alloc = gpa.allocator();
 
@@ -19,14 +19,6 @@ pub fn part1(in: []const u8) f32 {
     defrag(b);
     defrag(b);
 
-    // for (b) |bl| {
-    //     for (bl.size) |_|
-    //         if (bl.id) |id|
-    //             std.debug.print("[{}]", .{id})
-    //         else
-    //             std.debug.print(".", .{});
-    // }
-    // std.debug.print("\n", .{});
     std.debug.print("Checkum: {}\n", .{checksum(b)});
     return @floatFromInt(checksum(b));
 }
@@ -52,7 +44,7 @@ const Block = struct {
 var free_count: usize = 0;
 
 fn read_blocks(alloc: Allocator, line: []const u8) ![]Block {
-    var blocks = Array(Block).init(alloc);
+    var blocks: Array(Block) = .empty;
     var idx: i64 = 0;
     free_count = 0;
 
@@ -62,7 +54,7 @@ fn read_blocks(alloc: Allocator, line: []const u8) ![]Block {
         if (@mod(i, 2) == 0) {
             const size = try std.fmt.parseInt(usize, &.{char}, 10);
             for (0..size) |_|
-                try blocks.append(Block{ .id = idx, .size = size });
+                try blocks.append(alloc, Block{ .id = idx, .size = size });
             idx += 1;
         }
         // free block
@@ -70,18 +62,18 @@ fn read_blocks(alloc: Allocator, line: []const u8) ![]Block {
             const size = try std.fmt.parseInt(usize, &.{char}, 10);
             free_count += size;
             for (0..size) |_|
-                try blocks.append(.{ .size = size });
+                try blocks.append(alloc, .{ .size = size });
         }
     }
-    return try blocks.toOwnedSlice();
+    return try blocks.toOwnedSlice(alloc);
 }
 
 fn fmt_blocks(alloc: Allocator, blocks: []const Block) ![]u8 {
     var ret = try Array(u8).initCapacity(alloc, blocks.len);
     for (blocks) |b| {
-        try ret.appendNTimes(if (b.id) |_| 'X' else '.', b.size);
+        try ret.appendNTimes(alloc, if (b.id) |_| 'X' else '.', b.size);
     }
-    return try ret.toOwnedSlice();
+    return try ret.toOwnedSlice(alloc);
 }
 
 fn left_most_free(blocks: []Block, from: usize) usize {
@@ -92,7 +84,6 @@ fn left_most_free(blocks: []Block, from: usize) usize {
         break :blk 0;
     };
 }
-//TODO: This needs optimized
 fn right_most_block(blocks: []Block) usize {
     return blk: {
         const len = blocks.len - 1;
@@ -112,39 +103,8 @@ fn defrag(blocks: []Block) void {
         next_free = left_most_free(blocks, next_free);
         next_move = right_most_block(blocks);
     }) {
-        // std.debug.print("Swapping {} and {}\n", .{ next_free, next_move });
-
         std.mem.swap(Block, &blocks[next_free], &blocks[next_move]);
     }
-    // var back = blocks.len - 1;
-
-    // std.debug.print("{}\n", .{free_count});
-    // for (blocks, 0..) |b, i| {
-    //     // if (i >= blocks.len - free_count) break;
-    //     if (b.id == null) {
-    //         blk: for (0..blocks.len - 1) |j| {
-    //             const back_idx = blocks.len - 1 - j;
-    //             if (blocks[back_idx].id) |_| {
-    //                 // std.debug.print("Swapping {} and {}\n", .{ i, back_idx });
-    //                 std.mem.swap(Block, &blocks[i], &blocks[back_idx]);
-    //                 back = back_idx;
-    //                 break :blk;
-    //             }
-    //             // if (j >= i) break;
-    //         }
-    //     } else continue;
-    //     if (@mod(i, 10000) == 0) {
-    //         for (blocks) |bl| {
-    //             for (bl.size) |_|
-    //                 if (bl.id) |id|
-    //                     std.debug.print("[{}]", .{id})
-    //                 else
-    //                     std.debug.print(".", .{});
-    //         }
-    //         std.debug.print("\n", .{});
-    //         // std.debug.print("{any}\n", .{blocks});
-    //     }
-    // }
 }
 fn checksum(blocks: []Block) i64 {
     var idx: i64 = 0;
@@ -163,15 +123,11 @@ test {
     defer tst.allocator.free(b);
     const rep = try fmt_blocks(tst.allocator, b);
     defer tst.allocator.free(rep);
-    // try tst.expectEqualSlices(u8, test_representation, b);
-    // std.debug.print("{}\n", .{checksum(b)});
     std.debug.print("{s}\n", .{rep});
     defrag(b);
     const rep2 = try fmt_blocks(tst.allocator, b);
     defer tst.allocator.free(rep2);
     std.debug.print("{s}\n", .{rep2});
-    // try tst.expectEqualSlices(u8, test_defreg, b);
-    // std.debug.print("{}\n", .{checksum(b)});
     try std.testing.expectEqual(1928, checksum(b));
 }
 

@@ -15,10 +15,10 @@ const Equation = struct {
     pub fn init(alloc: std.mem.Allocator, in: []const u8) !Equation {
         const colon = std.mem.indexOfScalar(u8, in, ':') orelse return error.InvalidEq;
         const res = try std.fmt.parseInt(i64, in[0..colon], 10);
-        var list = Array(i64).init(alloc);
+        var list: Array(i64) = .empty;
         var iter = std.mem.splitScalar(u8, in[colon + 2 ..], ' ');
         while (iter.next()) |num| {
-            try list.append(try std.fmt.parseInt(i64, num, 10));
+            try list.append(alloc, try std.fmt.parseInt(i64, num, 10));
         }
 
         return .{
@@ -26,8 +26,8 @@ const Equation = struct {
             .operands = list,
         };
     }
-    pub fn deinit(self: Equation) void {
-        self.operands.deinit();
+    pub fn deinit(self: *Equation, alloc: std.mem.Allocator) void {
+        self.operands.deinit(alloc);
     }
 
     pub fn format(self: Equation, _: anytype, _: anytype, writer: anytype) !void {
@@ -46,62 +46,47 @@ const Equation = struct {
     pub fn eval(self: Equation, op: Operator) i64 {
         return op(self.operands.items[0], self.operands.items[1]);
     }
-    pub fn can_be_evaluated(self: *Equation) !bool {
-        var opns = try self.operands.clone();
-        defer opns.deinit();
+    pub fn can_be_evaluated(self: *Equation, alloc: std.mem.Allocator) !bool {
+        var opns = try self.operands.clone(alloc);
+        defer opns.deinit(alloc);
 
         var acc: i64 = 0;
         const num_operands = opns.items.len;
         const operations: usize = @as(usize, @intCast(1)) << @intCast(num_operands - 1);
-        // std.debug.print("Evaluating: {} with {} {b:0>4} ops\n", .{ self, operations, operations });
         for (0..operations) |op_vec| {
             acc = opns.items[0];
-            // std.debug.print("Evaluating: {} with vector {b:0>4}\n", .{ self, op_vec });
             for (0..num_operands - 1) |op_idx| {
                 const left = acc;
                 const right = opns.items[op_idx + 1];
-                // std.debug.print("{} ", .{left});
                 const op = blk: {
-                    // std.debug.print("O:b{b:0>4} ", .{op_idx});
                     const select = @as(usize, @intCast(1)) << @intCast(op_idx);
-                    // std.debug.print("S:b{b:0>4} ", .{select});
 
                     if (op_vec & (select) == select) {
-                        // std.debug.print("* ", .{});
                         break :blk &Mul;
                     } else {
-                        // std.debug.print("+ ", .{});
-
                         break :blk &Add;
                     }
                 };
-                // std.debug.print("{} ", .{right});
 
                 acc = op(left, right);
-                // if (acc > self.result) return false;
-                // std.debug.print("= {}\n", .{acc});
             }
 
-            // std.debug.print("{} ?= {}\n", .{ acc, self.result });
             if (acc == self.result) {
                 self.valid_mask = op_vec;
-                // std.debug.print("{} Evaluates\n", .{self});
                 return true;
             }
         }
-        // std.debug.print("{} Bailed out\n", .{self});
         return false;
     }
 };
 test {
     var eq = try Equation.init(tst.allocator, "292: 11 6 16 20");
-    defer eq.deinit();
-    // try tst.expect(try eq.can_be_evaluated());
+    defer eq.deinit(tst.allocator);
 }
 test {
     var eq2 = try Equation.init(tst.allocator, "44: 2 2 2 2 2 2 2");
-    defer eq2.deinit();
-    try tst.expect(try eq2.can_be_evaluated());
+    defer eq2.deinit(tst.allocator);
+    try tst.expect(try eq2.can_be_evaluated(tst.allocator));
 }
 fn Mul(left: i64, right: i64) i64 {
     return left * right;
@@ -110,30 +95,23 @@ fn Add(left: i64, right: i64) i64 {
     return left + right;
 }
 
-///TODO: Read in equations
-///TODO: Evalate swappable operators
-///TODO: Evalute if equation is solvable
-///TODO: Output sum of solveable equations
 pub fn part1(in: []const u8) f32 {
     var ret: i64 = 0;
     var iter = std.mem.splitScalar(u8, in, '\n');
-    var gpa = std.heap.GeneralPurposeAllocator(.{}){};
+    var gpa = std.heap.DebugAllocator(.{}){};
     defer _ = gpa.deinit();
     const alloc = gpa.allocator();
-    var eqs = Array(Equation).init(alloc);
-    defer eqs.deinit();
+    var eqs: Array(Equation) = .empty;
+    defer eqs.deinit(alloc);
 
     while (iter.next()) |line| {
         if (line.len == 0) continue;
         var eq = Equation.init(alloc, line) catch unreachable;
-        defer eq.deinit();
-        // std.debug.print("Loading: {s}\n", .{line});
-        if ((eq.can_be_evaluated() catch unreachable)) {
+        defer eq.deinit(alloc);
+        if ((eq.can_be_evaluated(alloc) catch unreachable)) {
             ret += eq.result;
-            // std.debug.print("{} += {}\n", .{ ret - eq.result, eq });
         }
     }
-    // std.debug.print("{}\n", .{ret});
     return @floatFromInt(ret);
 }
 pub fn part2(in: []const u8) f32 {
@@ -164,9 +142,10 @@ fn generate_combinations_fn(
     combination: []OpFn,
     pos: usize,
     patterns: *Array([]OpFn),
+    alloc: std.mem.Allocator,
 ) !void {
     if (pos == combination.len) {
-        try patterns.append(combination);
+        try patterns.append(alloc, combination);
         return;
     }
 
@@ -177,6 +156,7 @@ fn generate_combinations_fn(
             combination,
             pos + 1,
             patterns,
+            alloc,
         );
     }
     return;
@@ -189,16 +169,6 @@ const OpChoices = &[_]OpFn{
 };
 
 test "recursion with function pointers" {
-    // var n: [2]OpFn = undefined;
-    // // const choices = [_]ChoiceFunction{ choice0, choice1, choice2 };
-    // var pats = Array([]OpFn).init(tst.allocator);
-    // defer pats.deinit();
-    // try generate_combinations_fn(OpChoices, &n, 0, &pats);
-    // const something = eval_patterns(3267, &.{ 81, 40, 27 }, pats.items);
-    // if (something) |found|
-    //     std.debug.print("{any}\n", .{found})
-    // else
-    //     return error.OhGod;
 }
 
 fn eval_patterns(check: i64, operands: []const i64, patterns: [][]OpFn) ?[]OpFn {

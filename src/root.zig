@@ -7,28 +7,30 @@ pub const Half = struct {
     expectedResult: f32 = 0,
     actualResult: f32 = 0,
     runFn: TestFn,
-    runTime: i128 = 0,
+    runTime: i96 = 0,
 
-    pub fn init(alloc: std.mem.Allocator, day: u8, half: u1, testFn: TestFn) !Half {
-        const infile = try std.fmt.allocPrint(alloc, "inputs/2024/{}.txt", .{ day });
+    pub fn init(alloc: std.mem.Allocator, io: std.Io, day: u8, half: u1, testFn: TestFn) !Half {
+        const infile = try std.fmt.allocPrint(alloc, "inputs/2024/{}.txt", .{day});
         defer alloc.free(infile);
-        var file = try std.fs.cwd().openFile(infile, .{});
-        defer file.close();
+        var file = try std.Io.Dir.cwd().openFile(io, infile, .{});
+        defer file.close(io);
 
+        var read_buf: [4096]u8 = undefined;
+        var reader = file.reader(io, &read_buf);
         return .{
             .part = half,
             .runFn = testFn,
-            .testContents = try file.readToEndAlloc(alloc, 100_000),
+            .testContents = try reader.interface.allocRemaining(alloc, std.Io.Limit.limited(100_000)),
         };
     }
     pub fn deinit(self: Half, alloc: std.mem.Allocator) void {
         if (self.testContents) |tc| alloc.free(tc);
     }
 
-    pub fn run(self: *Half) bool {
-        const start = std.time.nanoTimestamp();
+    pub fn run(self: *Half, io: std.Io) bool {
+        const start = std.Io.Timestamp.now(io, .real);
         self.actualResult = self.runFn(self.testContents.?);
-        self.runTime = std.time.nanoTimestamp() - start;
+        self.runTime = start.durationTo(std.Io.Timestamp.now(io, .real)).nanoseconds;
         const ret = self.actualResult == self.expectedResult;
         if (!ret) std.log.err("Part {} failed. Expected '{}' got '{d:0.2}'", .{
             self.part,
@@ -63,11 +65,11 @@ fn day2Test(in: []const u8) f32 {
     return @floatFromInt(idx + 1);
 }
 test {
-    var d = try Day.init(std.testing.allocator, 0, day1Test, day2Test);
+    var d = try Day.init(std.testing.allocator, std.testing.io, 0, day1Test, day2Test);
     d.part1.expectedResult = 138;
     d.part2.expectedResult = 1771;
     defer d.deinit();
-    try std.testing.expect(d.run());
+    try std.testing.expect(d.run(std.testing.io));
 }
 
 pub const Day = struct {
@@ -77,11 +79,11 @@ pub const Day = struct {
 
     allocator: std.mem.Allocator,
 
-    pub fn init(alloc: std.mem.Allocator, day: u8, part1: TestFn, part2: TestFn) !Day {
+    pub fn init(alloc: std.mem.Allocator, io: std.Io, day: u8, part1: TestFn, part2: TestFn) !Day {
         return .{
             .number = day,
-            .part1 = try Half.init(alloc, day, 0, part1),
-            .part2 = try Half.init(alloc, day, 1, part2),
+            .part1 = try Half.init(alloc, io, day, 0, part1),
+            .part2 = try Half.init(alloc, io, day, 1, part2),
             .allocator = alloc,
         };
     }
@@ -90,8 +92,8 @@ pub const Day = struct {
         self.part2.deinit(self.allocator);
     }
 
-    pub fn run(self: *Day) bool {
+    pub fn run(self: *Day, io: std.Io) bool {
         std.debug.print("Running Day {}\n", .{self.number});
-        return self.part1.run() and self.part2.run();
+        return self.part1.run(io) and self.part2.run(io);
     }
 };
