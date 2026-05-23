@@ -95,7 +95,7 @@ fn Add(left: i64, right: i64) i64 {
     return left + right;
 }
 
-pub fn part1(in: []const u8) f32 {
+pub fn part1(in: []const u8) i64 {
     var ret: i64 = 0;
     var iter = std.mem.splitScalar(u8, in, '\n');
     var gpa = std.heap.DebugAllocator(.{}){};
@@ -112,10 +112,10 @@ pub fn part1(in: []const u8) f32 {
             ret += eq.result;
         }
     }
-    return @floatFromInt(ret);
+    return ret;
 }
-pub fn part2(in: []const u8) f32 {
-    const ret: f32 = 0;
+pub fn part2(in: []const u8) i64 {
+    const ret: i64 = 0;
     _ = in;
     return ret;
 }

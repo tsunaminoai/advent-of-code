@@ -5,16 +5,14 @@ pub const DayNumber = 5;
 pub const Answer1 = 5713;
 pub const Answer2 = 5180;
 
-pub fn part1(in: []const u8) f32 {
-    var ret: i32 = 0;
+pub fn part1(in: []const u8) i64 {
+    var gpa = std.heap.DebugAllocator(.{}){};
+    defer _ = gpa.deinit();
+    const alloc = gpa.allocator();
 
     const section_split = std.mem.indexOf(u8, in, "\n\n") orelse unreachable;
     const rules_section = in[0..section_split];
     const updates_section = in[section_split + 2 ..];
-
-    var gpa = std.heap.DebugAllocator(.{}){};
-    defer _ = gpa.deinit();
-    const alloc = gpa.allocator();
 
     var rules = Rule.load(alloc, rules_section);
     defer rules.deinit(alloc);
@@ -27,8 +25,7 @@ pub fn part1(in: []const u8) f32 {
 
     const valids = valid_updates(rules.items, updates);
     _ = valids; // autofix
-    ret = valid_updates_middle_page_sum(rules.items, updates);
-    return @floatFromInt(ret);
+    return @intCast(valid_updates_middle_page_sum(rules.items, updates));
 }
 /// The first section specifies the page ordering rules, one per line. The
 /// first rule, 47|53, means that if an update includes both page number 47
@@ -199,16 +196,14 @@ fn fixed_updates_middle_page_sum(rules: []const Rule, updates: std.ArrayList(Upd
     return sum;
 }
 
-pub fn part2(in: []const u8) f32 {
-    var ret: i32 = 0;
+pub fn part2(in: []const u8) i64 {
+    var gpa = std.heap.DebugAllocator(.{}){};
+    defer _ = gpa.deinit();
+    const alloc = gpa.allocator();
 
     const section_split = std.mem.indexOf(u8, in, "\n\n") orelse unreachable;
     const rules_section = in[0..section_split];
     const updates_section = in[section_split + 2 ..];
-
-    var gpa = std.heap.DebugAllocator(.{}){};
-    defer _ = gpa.deinit();
-    const alloc = gpa.allocator();
 
     var rules = Rule.load(alloc, rules_section);
     defer rules.deinit(alloc);
@@ -221,8 +216,7 @@ pub fn part2(in: []const u8) f32 {
 
     const valids = valid_updates(rules.items, updates);
     _ = valids; // autofix
-    ret = fixed_updates_middle_page_sum(rules.items, updates);
-    return @floatFromInt(ret);
+    return @intCast(fixed_updates_middle_page_sum(rules.items, updates));
 }
 const test_input =
     \\47|53

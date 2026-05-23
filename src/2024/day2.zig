@@ -22,8 +22,8 @@ fn isSafe(levels: []i32) bool {
     return true;
 }
 
-pub fn part1(in: []const u8) f32 {
-    var ret: f32 = 0;
+pub fn part1(in: []const u8) i64 {
+    var ret: i64 = 0;
     var report_it = std.mem.splitAny(u8, in, "\n");
 
     var buffer: [1024 * 100]u8 = undefined;
@@ -47,8 +47,8 @@ pub fn part1(in: []const u8) f32 {
 
     return ret;
 }
-pub fn part2(in: []const u8) f32 {
-    var ret: f32 = 0;
+pub fn part2(in: []const u8) i64 {
+    var ret: i64 = 0;
     var report_it = std.mem.splitAny(u8, in, "\n");
 
     var buffer: [1024 * 100]u8 = undefined;

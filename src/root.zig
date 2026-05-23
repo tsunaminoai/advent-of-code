@@ -4,8 +4,8 @@ const testing = std.testing;
 pub const Half = struct {
     part: u2 = 0,
     testContents: ?[]const u8 = null,
-    expectedResult: f32 = 0,
-    actualResult: f32 = 0,
+    expectedResult: i64 = 0,
+    actualResult: i64 = 0,
     runFn: TestFn,
     runTime: i96 = 0,
 
@@ -32,7 +32,7 @@ pub const Half = struct {
         self.actualResult = self.runFn(self.testContents.?);
         self.runTime = start.durationTo(std.Io.Timestamp.now(io, .real)).nanoseconds;
         const ret = self.actualResult == self.expectedResult;
-        if (!ret) std.log.err("Part {} failed. Expected '{}' got '{d:0.2}'", .{
+        if (!ret) std.log.err("Part {} failed. Expected '{}' got '{}'", .{
             self.part,
             self.expectedResult,
             self.actualResult,
@@ -41,28 +41,28 @@ pub const Half = struct {
             "Part {} took {d:0.3}ms\n",
             .{
                 self.part + 1,
-                @as(f32, @floatFromInt(self.runTime)) / std.time.ns_per_ms,
+                @as(f64, @floatFromInt(self.runTime)) / std.time.ns_per_ms,
             },
         );
         return ret;
     }
 };
-const TestFn = *const fn ([]const u8) f32;
-fn day1Test(in: []const u8) f32 {
-    var ret: f32 = 0;
+const TestFn = *const fn ([]const u8) i64;
+fn day1Test(in: []const u8) i64 {
+    var ret: i64 = 0;
     for (in) |c| {
         ret += if (c == '(') 1 else if (c == ')') -1 else 0;
     }
     return ret;
 }
-fn day2Test(in: []const u8) f32 {
-    var ret: f32 = 0;
+fn day2Test(in: []const u8) i64 {
+    var ret: i64 = 0;
     const idx: usize = blk: for (in, 0..) |c, i| {
         ret += if (c == '(') 1 else if (c == ')') -1 else 0;
         if (ret == -1) break :blk i;
     } else 0;
 
-    return @floatFromInt(idx + 1);
+    return @intCast(idx + 1);
 }
 test {
     var d = try Day.init(std.testing.allocator, std.testing.io, 0, day1Test, day2Test);
