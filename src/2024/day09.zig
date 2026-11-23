@@ -3,7 +3,11 @@ const Array = std.ArrayList;
 const tst = std.testing;
 const Allocator = std.mem.Allocator;
 
+const lib = @import("lib.zig");
+const Error = lib.Error;
+
 pub const DayNumber = 9;
+pub const data = @embedFile("data/9.txt");
 
 pub const Answer1 = 6154342787400;
 pub const Answer2 = 0;
@@ -69,7 +73,8 @@ fn read_blocks(alloc: Allocator, line: []const u8) ![]Block {
 }
 
 fn fmt_blocks(alloc: Allocator, blocks: []const Block) ![]u8 {
-    var ret = try Array(u8).initCapacity(alloc, blocks.len);
+    var ret = Array(u8){};
+    defer ret.deinit(alloc);
     for (blocks) |b| {
         try ret.appendNTimes(alloc, if (b.id) |_| 'X' else '.', b.size);
     }
@@ -132,6 +137,6 @@ test {
 }
 
 test {
-    try std.testing.expectEqual(1928, part1(test_input));
-    try std.testing.expectEqual(0, part2(test_input));
+    try std.testing.expectEqual(1928, part1(std.testing.allocator, test_input));
+    try std.testing.expectEqual(0, part2(std.testing.allocator, test_input));
 }

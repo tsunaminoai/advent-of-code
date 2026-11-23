@@ -1,6 +1,10 @@
 const std = @import("std");
 
+const lib = @import("lib.zig");
+const Error = lib.Error;
+
 pub const DayNumber = 2;
+pub const data = @embedFile("data/2.txt");
 
 pub const Answer1 = 359;
 pub const Answer2 = 418;
@@ -94,6 +98,6 @@ const test_input =
 ;
 
 test {
-    try std.testing.expectEqual(2, part1(test_input));
-    try std.testing.expectEqual(4, part2(test_input));
+    try std.testing.expectEqual(2, part1(std.testing.allocator, test_input));
+    try std.testing.expectEqual(4, part2(std.testing.allocator, test_input));
 }

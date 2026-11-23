@@ -1,4 +1,10 @@
 const std = @import("std");
+const Array = std.ArrayList;
+const Allocator = std.mem.Allocator;
+const tst = std.testing;
+const math = std.math;
+
+const lib = @import("lib");
 
 pub const DayNumber = 0;
 
@@ -20,6 +26,6 @@ const test_input =
 ;
 
 test {
-    try std.testing.expectEqual(0, part1(test_input));
-    try std.testing.expectEqual(0, part2(test_input));
+    try std.testing.expectEqual(0, part1(std.testing.allocator, test_input));
+    try std.testing.expectEqual(0, part2(std.testing.allocator, test_input));
 }

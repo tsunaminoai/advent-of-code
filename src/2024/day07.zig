@@ -2,7 +2,11 @@ const std = @import("std");
 const Array = std.ArrayList;
 const tst = std.testing;
 
+const lib = @import("lib.zig");
+const Error = lib.Error;
+
 pub const DayNumber = 7;
+pub const data = @embedFile("data/7.txt");
 
 pub const Answer1 = 12553187650171;
 pub const Answer2 = 0;
@@ -11,6 +15,7 @@ const Equation = struct {
     result: i64,
     operands: Array(i64),
     valid_mask: ?usize = null,
+    allocator: std.mem.Allocator,
 
     pub fn init(alloc: std.mem.Allocator, in: []const u8) !Equation {
         const colon = std.mem.indexOfScalar(u8, in, ':') orelse return error.InvalidEq;
@@ -22,6 +27,7 @@ const Equation = struct {
         }
 
         return .{
+            .allocator = alloc,
             .result = res,
             .operands = list,
         };
@@ -133,8 +139,8 @@ const test_input =
 ;
 
 test {
-    // try std.testing.expectEqual(3749, part1(test_input));
-    try std.testing.expectEqual(0, part2(test_input));
+    // try std.testing.expectEqual(3749, part1(std.testing.allocator,test_input));
+    try std.testing.expectEqual(0, part2(std.testing.allocator, test_input));
 }
 
 fn generate_combinations_fn(
@@ -168,8 +174,7 @@ const OpChoices = &[_]OpFn{
     &Mul,
 };
 
-test "recursion with function pointers" {
-}
+test "recursion with function pointers" {}
 
 fn eval_patterns(check: i64, operands: []const i64, patterns: [][]OpFn) ?[]OpFn {
     for (patterns) |pat| {
