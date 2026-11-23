@@ -2,11 +2,11 @@
     .name = .aoc,
     .version = "0.0.0",
     .fingerprint = 0x808a3f8f0d642962,
-    .minimum_zig_version = "0.16.0",
+    .minimum_zig_version = "0.17.0",
     .dependencies = .{
         .mvzr = .{
-            .url = "https://github.com/mnemnion/mvzr/archive/refs/tags/v0.3.10.tar.gz",
-            .hash = "mvzr-0.3.9-ZSOky8FzAQBQ9-GkQnaLjOZZHxrioD8NwY-QyZT6oAyR",
+            .url = "https://github.com/LinuxUserGD/mvzr/archive/refs/heads/patch-1.zip",
+            .hash = "mvzr-0.3.9-ZSOky792AQAybniWhIzkWooUSAVIRBTUqbuZnMuBWnYU",
         },
     },
     .paths = .{

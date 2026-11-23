@@ -24,7 +24,7 @@ pub fn build(b: *std.Build) !void {
 
     const run_all_step = b.step("run", "Run all days");
 
-    for (1..10) |n| {
+    for (1..9) |n| {
         const day_file = b.fmt("src/2024/day{}.zig", .{n});
 
         const day_module = b.createModule(.{
