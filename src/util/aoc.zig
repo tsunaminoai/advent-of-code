@@ -1,8 +1,8 @@
 const std = @import("std");
 
 pub const grid = @import("grid");
-pub const parse = @import("parse");
 pub const math = @import("math");
+pub const parse = @import("parse");
 
 pub const Half = struct {
     part: u2 = 0,
@@ -172,7 +172,7 @@ pub fn benchmark(
 
 /// Parse all integers from a string
 pub fn parseInts(comptime T: type, allocator: std.mem.Allocator, input: []const u8) ![]T {
-    var list = std.ArrayListUnmanaged(T){};
+    var list: std.ArrayListUnmanaged(T) = .empty;
     errdefer list.deinit(allocator);
 
     var it = std.mem.tokenizeAny(u8, input, " ,\n\t");
