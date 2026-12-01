@@ -3,13 +3,11 @@ const std = @import("std");
 const day = @import("day");
 const util = @import("util");
 
-pub fn main() !void {
-    var gpa = std.heap.DebugAllocator(.{}){};
-    defer _ = gpa.deinit();
-    const allocator = gpa.allocator();
+pub fn main(init: std.process.Init) !void {
+    const allocator = init.gpa;
 
     // Parse command line arguments
-    var args = try std.process.argsWithAllocator(allocator);
+    var args = try std.process.Args.iterateAllocator(init.minimal.args, allocator);
     defer args.deinit();
 
     _ = args.skip(); // Skip program name
@@ -21,34 +19,36 @@ pub fn main() !void {
 
     // Setup buffered stdout
     var stdout_buffer: [4096]u8 = undefined;
-    var stdout_writer = std.fs.File.stdout().writer(&stdout_buffer);
+    var stdout_writer = std.Io.File.stdout().writer(init.io, &stdout_buffer);
     const stdout = &stdout_writer.interface;
     defer stdout.flush() catch {};
 
     // Run the appropriate day
-    try runDay(allocator, stdout, is_bench);
+    try runDay(allocator, stdout, init.io, is_bench);
     try stdout.flush();
 }
 
 fn runDay(
     allocator: std.mem.Allocator,
     stdout: *std.Io.Writer,
+    io: std.Io,
     is_bench: bool,
 ) !void {
-    try runDayImpl(day, allocator, stdout, day.DayNumber, is_bench);
+    try runDayImpl(day, allocator, stdout, io, day.DayNumber, is_bench);
 }
 
 fn runDayImpl(
     comptime day_module: type,
     allocator: std.mem.Allocator,
     stdout: *std.Io.Writer,
+    io: std.Io,
     daynum: u8,
     is_bench: bool,
 ) !void {
     if (is_bench) {
-        try benchmarkDay(day_module, allocator, stdout, daynum);
+        try benchmarkDay(day_module, allocator, stdout, io, daynum);
     } else {
-        try executeDay(day_module, allocator, stdout, daynum);
+        try executeDay(day_module, allocator, stdout, io, daynum);
     }
 }
 
@@ -56,16 +56,17 @@ fn executeDay(
     comptime day_module: type,
     allocator: std.mem.Allocator,
     stdout: *std.Io.Writer,
+    io: std.Io,
     daynum: u8,
 ) !void {
     const input = day_module.data;
 
     // Time part 1
-    const part1_result = try util.timed(i64, day_module.part1, .{ allocator, input });
+    const part1_result = try util.timed(i64, io, day_module.part1, .{ allocator, input });
     const part1_time = util.formatTime(part1_result.time_ns);
 
     // Time part 2
-    const part2_result = try util.timed(i64, day_module.part2, .{ allocator, input });
+    const part2_result = try util.timed(i64, io, day_module.part2, .{ allocator, input });
     const part2_time = util.formatTime(part2_result.time_ns);
 
     // Calculate total
@@ -93,19 +94,20 @@ fn benchmarkDay(
     comptime day_module: type,
     allocator: std.mem.Allocator,
     stdout: *std.Io.Writer,
+    io: std.Io,
     daynum: u8,
 ) !void {
     const input = day_module.data;
     const iterations: usize = 100;
 
     // Benchmark part 1
-    const bench1 = try util.benchmark(i64, day_module.part1, .{ allocator, input }, iterations);
+    const bench1 = try util.benchmark(i64, io, day_module.part1, .{ allocator, input }, iterations);
     const avg1 = util.formatTime(bench1.avg_ns);
     const min1 = util.formatTime(bench1.min_ns);
     const max1 = util.formatTime(bench1.max_ns);
 
     // Benchmark part 2
-    const bench2 = try util.benchmark(i64, day_module.part2, .{ allocator, input }, iterations);
+    const bench2 = try util.benchmark(i64, io, day_module.part2, .{ allocator, input }, iterations);
     const avg2 = util.formatTime(bench2.avg_ns);
     const min2 = util.formatTime(bench2.min_ns);
     const max2 = util.formatTime(bench2.max_ns);

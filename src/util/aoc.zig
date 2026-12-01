@@ -127,19 +127,20 @@ pub const TimingResult = struct {
 /// Run a function and measure its execution time
 pub fn timed(
     comptime T: type,
+    io: std.Io,
     func: anytype,
     args: anytype,
 ) !struct { result: T, time_ns: u64 } {
-    var timer = try std.time.Timer.start();
-    const start = timer.read();
+    const start = std.Io.Timestamp.now(io, .awake);
     const result = try @call(.auto, func, args);
-    const end = timer.read();
-    return .{ .result = result, .time_ns = end - start };
+    const end = std.Io.Timestamp.now(io, .awake);
+    return .{ .result = result, .time_ns = @intCast(end.nanoseconds - start.nanoseconds) };
 }
 
 /// Benchmark a function over multiple iterations
 pub fn benchmark(
     comptime T: type,
+    io: std.Io,
     func: anytype,
     args: anytype,
     iterations: usize,
@@ -149,13 +150,12 @@ pub fn benchmark(
     var total: u64 = 0;
     var result: T = undefined;
 
-    var timer = try std.time.Timer.start();
     var i: usize = 0;
     while (i < iterations) : (i += 1) {
-        const start = timer.read();
+        const start = std.Io.Timestamp.now(io, .awake);
         result = try @call(.auto, func, args);
-        const end = timer.read();
-        const elapsed = end - start;
+        const end = std.Io.Timestamp.now(io, .awake);
+        const elapsed: u64 = @intCast(end.nanoseconds - start.nanoseconds);
 
         total += elapsed;
         if (elapsed < min) min = elapsed;
