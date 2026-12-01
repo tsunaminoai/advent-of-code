@@ -8,8 +8,8 @@ pub fn build(b: *std.Build) void {
     const year_option = b.option(
         []const u8,
         "year",
-        "Advent of Code year to build (default: 2025)",
-    ) orelse "2025";
+        "Advent of Code year to build (default: 2026)",
+    ) orelse "2026";
 
     const mvzr = b.dependency("mvzr", .{});
 
@@ -37,7 +37,7 @@ pub fn build(b: *std.Build) void {
     const all_bench_step = b.step("bench", "Bench run all available days");
     const all_tests_step = b.step("test", "Run all tests");
 
-    var bench_cmds = std.ArrayList(*std.Build.Step.Run){};
+    var bench_cmds: std.ArrayList(*std.Build.Step.Run) = .empty;
     defer bench_cmds.deinit(b.allocator);
 
     // Track if we built anything
@@ -94,9 +94,7 @@ pub fn build(b: *std.Build) void {
         run_cmd.step.dependOn(&install.step);
 
         // Allow passing arguments
-        if (b.args) |args| {
-            run_cmd.addArgs(args);
-        }
+        run_cmd.addPassthruArgs();
 
         const run_step = b.step(day_str, b.fmt("Run {s} ({s})", .{ day_str, year_option }));
         run_step.dependOn(&run_cmd.step);
@@ -106,7 +104,7 @@ pub fn build(b: *std.Build) void {
         bench_cmd.step.dependOn(&install.step);
         bench_cmd.addArg("--bench");
         _ = bench_results.addCopyFile(
-            bench_cmd.captureStdOut(),
+            bench_cmd.captureStdOut(.{}),
             b.fmt("{s}-benchmark.txt", .{day_str}),
         );
 
@@ -158,7 +156,7 @@ pub fn build(b: *std.Build) void {
         \\sed -n '/<!-- BENCHMARK END -->/,$p' README.tmp
         ,
     });
-    const README_md = agg_bench.captureStdOut();
+    const README_md = agg_bench.captureStdOut(.{});
     agg_bench.setCwd(bench_results.getDirectory());
     agg_bench.step.dependOn(all_bench_step);
     const readme_step = b.step("readme", "Update readme with benchmark results");
@@ -169,9 +167,10 @@ pub fn build(b: *std.Build) void {
 }
 
 /// Check if a file exists at build time
-inline fn checkFileExists(_: *std.Build, path: []const u8) bool {
-    const cwd = std.fs.cwd();
-    const file = cwd.openFile(path, .{}) catch return false;
-    file.close();
+inline fn checkFileExists(b: *std.Build, path: []const u8) bool {
+    const cwd = std.Io.Dir.cwd();
+
+    const file = cwd.openFile(b.graph.io, path, .{}) catch return false;
+    file.close(b.graph.io);
     return true;
 }
