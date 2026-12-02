@@ -104,4 +104,12 @@ zig build --watch test
 
 <!-- BENCHMARK START -->
 
+### Day 1 (100 iterations)
+
+|Part|Avg|Min|Max|
+|-|-|-|-|
+|1|2.035ms|1.951ms|2.443ms
+|2|1.819ms|1.755ms|2.102ms
+
+
 <!-- BENCHMARK END -->

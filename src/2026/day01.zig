@@ -7,16 +7,19 @@ pub const DayNumber = 1;
 // Automatically embedded at compile time
 pub const data = @embedFile("data/day01.txt");
 
-pub fn part1(allocator: std.mem.Allocator, input: []const u8) !i64 {
-    var bins: std.AutoHashMap(i64, i64) = .init(allocator);
-    const E = @TypeOf(bins).Entry;
-    defer bins.deinit();
-    const list = try u.parseInts(i64, allocator, input);
-    defer allocator.free(list);
-    var entries: std.ArrayList(E) = .empty;
-    defer entries.deinit(allocator);
+const Bins = std.AutoHashMap(i64, i64);
+const Bin = struct {
+    key: i64,
+    count: i64,
+};
 
-    for (list) |int| {
+fn getBins(alloc: std.mem.Allocator, ints: []const i64) ![]Bin {
+    var bins: Bins = .init(alloc);
+    defer bins.deinit();
+    var entries: std.ArrayList(Bin) = .empty;
+    defer entries.deinit(alloc);
+
+    for (ints) |int| {
         const bin = try bins.getOrPut(int);
         if (!bin.found_existing)
             bin.value_ptr.* = 0;
@@ -26,62 +29,75 @@ pub fn part1(allocator: std.mem.Allocator, input: []const u8) !i64 {
 
     var it = bins.iterator();
     while (it.next()) |bin| {
-        try entries.append(allocator, bin);
+        try entries.append(alloc, .{
+            .key = bin.key_ptr.*,
+            .count = bin.value_ptr.*,
+        });
     }
-    std.mem.sort(@TypeOf(bins).Entry, entries.items, {}, struct {
-        fn f(_: void, a: E, b: E) bool {
-            return a.value_ptr.* < b.value_ptr.*;
+    std.mem.sort(Bin, entries.items, {}, struct {
+        fn f(_: void, a: Bin, b: Bin) bool {
+            return a.count < b.count;
         }
     }.f);
 
+    return try entries.toOwnedSlice(alloc);
+}
+
+pub fn part1(allocator: std.mem.Allocator, input: []const u8) !i64 {
+    const list = try u.parseInts(i64, allocator, input);
+    defer allocator.free(list);
+    const bins = try getBins(allocator, list);
+    defer allocator.free(bins);
+
     var ret: i64 = 1;
-    const len = entries.items.len - 1;
+    const len = bins.len - 1;
     for (0..3) |i|
-        ret *= entries.items[len - i].key_ptr.*;
+        ret *= bins[len - i].key;
 
     return ret;
 }
 
 pub fn part2(allocator: std.mem.Allocator, input: []const u8) !i64 {
-    _ = allocator;
-    _ = input;
-    return 0;
+    const list = try u.parseInts(i64, allocator, input);
+    defer allocator.free(list);
+    const bins = try getBins(allocator, list);
+    defer allocator.free(bins);
+
+    var ret: i64 = 1;
+    for (0..3) |i|
+        ret *= bins[i].key;
+
+    return ret;
 }
-
+const example =
+    \\57
+    \\57
+    \\55
+    \\57
+    \\76
+    \\78
+    \\57
+    \\45
+    \\43
+    \\78
+    \\43
+    \\76
+    \\43
+    \\78
+    \\57
+    \\45
+    \\57
+    \\76
+    \\43
+    \\43
+    \\76
+;
 test "part 1" {
-    const example =
-        \\57
-        \\57
-        \\55
-        \\57
-        \\76
-        \\78
-        \\57
-        \\45
-        \\43
-        \\78
-        \\43
-        \\76
-        \\43
-        \\78
-        \\57
-        \\45
-        \\57
-        \\76
-        \\43
-        \\43
-        \\76
-    ;
-
     const result = try part1(std.testing.allocator, example);
     try std.testing.expectEqual(@as(i64, 186276), result);
 }
 
 test "part 2" {
-    const example =
-        \\example input
-    ;
-
     const result = try part2(std.testing.allocator, example);
-    try std.testing.expectEqual(@as(i64, 0), result);
+    try std.testing.expectEqual(@as(i64, 193050), result);
 }
