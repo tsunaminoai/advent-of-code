@@ -1,6 +1,8 @@
 const std = @import("std");
 const testing = std.testing;
 
+pub const utils = @import("util/aoc.zig");
+
 pub const Half = struct {
     part: u2 = 0,
     testContents: ?[]const u8 = null,

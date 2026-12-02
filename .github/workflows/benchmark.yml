@@ -21,7 +21,8 @@ jobs:
       - name: Run benchmarks and build updated readme
         id: bench
         run: |
-          devbox run -- zig build readme
+          year="$(date +%Y)"
+          devbox run -- zig build "-Dyear=$year" readme
           mv ./zig-out/README.md README.md
           
           # Check if there were changes
@@ -38,5 +39,5 @@ jobs:
           git config --global user.email 'github-actions[bot]@users.noreply.github.com'
           git add README.md
           git commit -m "Update benchmark results"
-          git push --force
+          git push
 
