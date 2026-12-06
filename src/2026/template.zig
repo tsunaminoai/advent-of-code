@@ -1,9 +1,9 @@
 const std = @import("std");
 
-pub const DayNumber = 1;
+pub const DayNumber = DAYNUMBER;
 
 // Automatically embedded at compile time
-pub const data = @embedFile("data/day01.txt");
+pub const data = @embedFile("data/dayDAYNUMBER.txt");
 
 pub fn part1(allocator: std.mem.Allocator, input: []const u8) !i64 {
     _ = allocator;
