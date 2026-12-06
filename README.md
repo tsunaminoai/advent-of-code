@@ -108,8 +108,22 @@ zig build --watch test
 
 |Part|Avg|Min|Max|
 |-|-|-|-|
-|1|2.035ms|1.951ms|2.443ms
-|2|1.819ms|1.755ms|2.102ms
+|1|2.199ms|2.158ms|2.453ms
+|2|2.157ms|2.119ms|2.207ms
+
+### Day 2 (100 iterations)
+
+|Part|Avg|Min|Max|
+|-|-|-|-|
+|1|74.439µs|69.364µs|101.406µs
+|2|79.500µs|68.553µs|123.155µs
+
+### Day 3 (100 iterations)
+
+|Part|Avg|Min|Max|
+|-|-|-|-|
+|1|44.956ms|44.301ms|50.218ms
+|2|99.000ns|80.000ns|370.000ns
 
 
 <!-- BENCHMARK END -->
