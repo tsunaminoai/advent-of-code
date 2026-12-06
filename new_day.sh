@@ -27,7 +27,7 @@ sed -i "s/DAYNUMBER/${DAY}/g" "$NEW_ZIG"
 sed -i "s/data\/day01.txt/data\/day${DAY_STR}.txt/g" "$NEW_ZIG"
 
 # create blank data file
-> "$NEW_DATA"
+echo "" > "$NEW_DATA"
 
 echo "Created $NEW_ZIG and $NEW_DATA"
 echo ""
