@@ -15,9 +15,43 @@ pub fn part1(allocator: std.mem.Allocator, input: []const u8) !i64 {
 }
 
 pub fn part2(allocator: std.mem.Allocator, input: []const u8) !i64 {
-    _ = allocator;
-    _ = input;
-    return 0;
+    _ = allocator; // autofix
+    var counts: [6]usize = @splat(0);
+
+    for (input) |char|
+        counts[
+            std.mem.indexOfPos(
+                u8,
+                Tape.colors,
+                0,
+                &.{char},
+            ) orelse break
+        ] += 1;
+
+    var pos: usize = 0; //red
+    var distance: usize = 0;
+    while (hasRemaining(counts)) {
+        var best: usize = 0;
+        var bestDist: usize = 0;
+        for (counts, 0..) |cnt, idx| {
+            if (cnt == 0) continue;
+            var dist = @mod(idx + 6 - pos, 6);
+            if (dist == 0) dist = 6;
+            if (dist > bestDist) {
+                bestDist = dist;
+                best = idx;
+            }
+        }
+        counts[best] -= 1;
+        distance += bestDist;
+        pos = best;
+    }
+
+    return @intCast(distance);
+}
+fn hasRemaining(counts: [6]usize) bool {
+    for (counts) |c| if (c != 0) return true;
+    return false;
 }
 
 pub const Tape = struct {
@@ -62,10 +96,14 @@ test "part 1" {
 }
 
 test "part 2" {
-    const example =
-        \\example input
-    ;
+    const example = "vrvbvg";
+    const example2 = "groovyyoyo";
+    const example3 = "roygbvroygbvroygbv";
 
     const result = try part2(std.testing.allocator, example);
-    try std.testing.expectEqual(@as(i64, 0), result);
+    const result2 = try part2(std.testing.allocator, example2);
+    const result3 = try part2(std.testing.allocator, example3);
+    try std.testing.expectEqual(@as(i64, 33), result);
+    try std.testing.expectEqual(@as(i64, 55), result2);
+    try std.testing.expectEqual(@as(i64, 103), result3);
 }
