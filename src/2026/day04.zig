@@ -46,9 +46,13 @@ fn fixBarcode(alloc: std.mem.Allocator, bc: []const u8) ![]u8 {
 }
 
 pub fn part2(allocator: std.mem.Allocator, input: []const u8) !i64 {
-    _ = allocator;
-    _ = input;
-    return 0;
+    var complete: std.ArrayList(u8) = .empty;
+    defer complete.deinit(allocator);
+
+    var lines = u.lines(input);
+
+    while (lines.next()) |line| try complete.appendSlice(allocator, line);
+    return @intCast(minCycle(complete.items));
 }
 
 test "part 1" {
@@ -60,16 +64,27 @@ test "part 1" {
         \\??b?????
         \\???
     ;
-
     const result = try part1(std.testing.allocator, example);
     try std.testing.expectEqual(@as(i64, 16), result);
 }
 
 test "part 2" {
     const example =
-        \\example input
+        \\rro??
+        \\?g
+        \\?g???
+        \\??r?????
+        \\??g?
+        \\??
+        \\yy?v?o
+        \\???v
+        \\b?g??
+        \\?y??v?or
+        \\????r?o
+        \\??
+        \\?????
+        \\?r??v?r
     ;
-
     const result = try part2(std.testing.allocator, example);
-    try std.testing.expectEqual(@as(i64, 0), result);
+    try std.testing.expectEqual(@as(i64, 16), result);
 }
