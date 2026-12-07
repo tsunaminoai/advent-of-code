@@ -5,39 +5,36 @@ const u = @import("util");
 pub const DayNumber = 4;
 
 // Automatically embedded at compile time
-pub const data = @embedFile("data/day4.txt");
+pub const data = @embedFile("data/day04.txt");
 
 pub fn part1(allocator: std.mem.Allocator, input: []const u8) !i64 {
+    _ = allocator; // autofix
     var lines = u.lines(input);
-    var ret: i64 = 10;
+    var ret: i64 = 0;
     while (lines.next()) |line| {
-        ret += @intCast(try evalLen(allocator, line));
+        ret += @intCast(minCycle(line));
     }
     return ret;
 }
 
-fn evalLen(alloc: std.mem.Allocator, line: []const u8) !usize {
-    const len = line.len;
-    var tmp: std.ArrayList(u8) = .empty;
-    defer tmp.deinit(alloc);
-
-    var best: usize = len;
-    var idx: usize = 1;
-    blk: while (idx < len) : (idx += 1) {
-        const sub = line[0..idx];
-        const mod = sub.len;
-        fer: for (0..len) |i| {
-            if (line[i] == '?' and sub[@mod(i, mod)] == '?') continue :fer;
-            if (line[i] != sub[@mod(i, mod)]) continue :blk;
-        }
-        if (sub.len < best) {
-            tmp.clearAndFree(alloc);
-            try tmp.appendSlice(alloc, sub);
-            best = sub.len;
+fn minCycle(line: []const u8) usize {
+    var len: usize = 1;
+    while (len < line.len) : (len += 1) {
+        if (cycleWorks(line, len)) return len;
+    }
+    return line.len;
+}
+fn cycleWorks(line: []const u8, len: usize) bool {
+    for (0..len) |i| {
+        var color: u8 = '?';
+        var j = i;
+        while (j < line.len) : (j += len) {
+            const c = line[j];
+            if (c == '?') continue;
+            if (color == '?') color = c else if (color != c) return false;
         }
     }
-    std.debug.print("line: {s}, sub: {s}, cnt: {}\n", .{ line, tmp.items, best });
-    return best;
+    return true;
 }
 
 fn fixBarcode(alloc: std.mem.Allocator, bc: []const u8) ![]u8 {
