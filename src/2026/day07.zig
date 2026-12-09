@@ -17,6 +17,9 @@ pub fn part1(allocator: std.mem.Allocator, input: []const u8) !i64 {
         const inst = try Instruction.parse(allocator, line);
         try prog.put(inst.label, inst);
     }
+    const shovel = prog.get("SHOVEL") orelse return error.NoShovelInst;
+    const ret = try eval(shovel, prog);
+    std.debug.print("{any}\n", .{ret});
     return 0;
 }
 
@@ -30,17 +33,44 @@ const Point = struct {
     x: i64 = 0,
     y: i64 = 0,
     pub fn parse(str: []const u8) Point {
-        std.debug.print("str: {s}\n", .{str});
         const comma = std.mem.findScalarPos(u8, str, 0, ',') orelse unreachable;
-        var ret = Point{
+        const ret = Point{
             .x = std.fmt.parseInt(i64, str[0..comma], 10) catch unreachable,
             .y = std.fmt.parseInt(i64, str[comma + 1 .. str.len], 10) catch unreachable,
         };
-        if (str[0] == '-') ret.x *= -1;
-        if (str[comma + 1] == '-') ret.x *= -1;
+
         return ret;
     }
+    pub fn add(self: Point, other: Point) Point {
+        return .{
+            .x = self.x + other.x,
+            .y = self.y + other.y,
+        };
+    }
+    pub fn mid(self: Point, other: Point) Point {
+        return .{
+            .x = @divFloor(self.x + other.x, 2),
+            .y = @divFloor(self.y + other.y, 2),
+        };
+    }
 };
+
+fn eval(inst: Instruction, program: std.StringHashMap(Instruction)) !Point {
+    const ret: ?Point = blk: switch (inst.position) {
+        .absolute => |a| break :blk a,
+        .relative => |r| {
+            const from = try eval(program.get(r.other) orelse return error.CantFindLabel, program);
+            const rel = r.translation;
+            return from.add(rel);
+        },
+        .between => |b| {
+            const p1 = try eval(program.get(b.a) orelse return error.CantFindLabel, program);
+            const p2 = try eval(program.get(b.b) orelse return error.CantFindLabel, program);
+            return p1.mid(p2);
+        },
+    };
+    return ret.?;
+}
 
 const Instruction = struct {
     label: []const u8,
@@ -84,7 +114,6 @@ const Instruction = struct {
                 };
             }
         };
-        std.debug.print("{any}\n", .{inst});
         return inst;
     }
 };
@@ -102,7 +131,9 @@ test "part 1" {
     ;
 
     const result = try part1(std.testing.allocator, example);
-    try std.testing.expectEqual(@as(i64, 0), result);
+    std.debug.print("result: {any}\n", .{result});
+    try std.testing.expectEqual(0, result);
+    // try std.testing.expectEqual(Point{ .x = 10185, .y = 13797 }, result);
 }
 
 test "part 2" {
