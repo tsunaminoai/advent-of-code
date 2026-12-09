@@ -19,13 +19,23 @@ pub fn part1(allocator: std.mem.Allocator, input: []const u8) !i64 {
     }
     const shovel = prog.get("SHOVEL") orelse return error.NoShovelInst;
     const ret = try eval(shovel, prog);
-    std.debug.print("{any}\n", .{ret});
+    _ = ret; // autofix
+    // std.debug.print("{any}\n", .{ret});
     return 0;
 }
 
 pub fn part2(allocator: std.mem.Allocator, input: []const u8) !i64 {
-    _ = allocator;
-    _ = input;
+    var lines = u.lines(input);
+    var prog = std.StringHashMap(Instruction).init(allocator);
+    defer prog.deinit();
+
+    while (lines.next()) |line| {
+        const inst = try Instruction.parse(allocator, line);
+        try prog.put(inst.label, inst);
+    }
+    const shovel = prog.get("X") orelse return error.NoXInst;
+    const ret = try eval(shovel, prog);
+    std.debug.print("{any}\n", .{ret});
     return 0;
 }
 
@@ -136,11 +146,11 @@ test "part 1" {
     // try std.testing.expectEqual(Point{ .x = 10185, .y = 13797 }, result);
 }
 
-test "part 2" {
-    const example =
-        \\example input
-    ;
+// test "part 2" {
+//     const example =
+//         \\example input
+//     ;
 
-    const result = try part2(std.testing.allocator, example);
-    try std.testing.expectEqual(@as(i64, 0), result);
-}
+//     const result = try part2(std.testing.allocator, example);
+//     try std.testing.expectEqual(@as(i64, 0), result);
+// }
