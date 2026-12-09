@@ -19,8 +19,15 @@ pub fn part1(allocator: std.mem.Allocator, input: []const u8) !i64 {
 }
 
 pub fn part2(allocator: std.mem.Allocator, input: []const u8) !i64 {
-    _ = allocator;
-    _ = input;
+    _ = input; // autofix
+    const params = Params{
+        .seed = "cnksbfmp",
+        .start = 1315 + 100_000_000_000_000,
+        .len = 16,
+    };
+    const sol = try anticrypt(allocator, params);
+    defer allocator.free(sol);
+    std.debug.print("Password: {s}\n", .{sol});
     return 0;
 }
 
@@ -29,28 +36,35 @@ const Params = struct {
     start: usize,
     len: usize,
 };
-
-fn anticrypt(alloc: std.mem.Allocator, params: Params) ![]u8 {
-    var ret: std.ArrayList(u8) = .empty;
-    defer ret.deinit(alloc);
-    try ret.appendSlice(alloc, params.seed);
-    var i: usize = 1;
-    while (ret.items.len < params.len + params.start) : (i += 1) {
-        const sub = ret.items[i - 1 .. i - 1 + i];
-        const buf = try alloc.alloc(u8, sub.len);
-        defer alloc.free(buf);
-        @memcpy(buf, sub);
-        std.mem.reverse(u8, buf);
-        try ret.appendSlice(alloc, buf);
-        // std.debug.print("{s},", .{sub});
+fn total(s: u128, n: u128) u128 {
+    return s + n * (n + 1) / 2;
+}
+fn charAt(seed: []const u8, p0: usize) u8 {
+    var p: u128 = p0;
+    const s: u128 = seed.len;
+    while (p >= s) {
+        var lo: u128 = 1;
+        var hi: u128 = 1 << 32;
+        while (lo < hi) {
+            const mid = @divFloor(lo + hi, 2);
+            if (total(s, mid) > @as(u128, @intCast(p)))
+                hi = mid
+            else
+                lo = mid + 1;
+        }
+        const n = lo;
+        const prev = total(s, n - 1);
+        if (prev > p) std.debug.panic("p={} n={} prev={}\n", .{ p, n, prev });
+        const k = p - prev;
+        p = 2 * n - 2 - k;
     }
-    // std.debug.print("\n{s}\n", .{ret.items});
+    return seed[@intCast(p)];
+}
+fn anticrypt(alloc: std.mem.Allocator, params: Params) ![]u8 {
     const sol = try alloc.alloc(u8, params.len);
-    @memcpy(sol, ret.items[params.start - 1 .. params.start - 1 + params.len]);
+    for (sol, 0..) |*c, i| c.* = charAt(params.seed, params.start - 1 + i);
     return sol;
 }
-//expected: abcdeacbedccaedebcaecdebcaaccdebcdeaccdebbedeaccdeacbedeaccd
-//mine: abdadacbecccbadcecbeceebcecbdcecbeecebcecdcadcecbeccecebcecdacbadcecbece
 test "part 1" {
     const example =
         Params{
@@ -67,11 +81,16 @@ test "part 1" {
 
 test "part 2" {
     const example =
-        \\example input
-    ;
+        Params{
+            .seed = "abcde",
+            .start = 60 + 100000000000000,
+            .len = 8,
+        };
 
-    const result = try part2(std.testing.allocator, example);
-    try std.testing.expectEqual(@as(i64, 0), result);
+    const result = try anticrypt(std.testing.allocator, example);
+    defer std.testing.allocator.free(result);
+
+    try std.testing.expectEqualStrings("edebcaac", result);
 }
 
 // Advent of Code
@@ -175,3 +194,19 @@ test "part 2" {
 // Answer:
 
 // You can also [Shareon Bluesky Twitter Mastodon] this puzzle.
+
+// --- Part Two ---
+
+// The pass facility warden says the pass password word does not pass. The Elves look worried for a moment, but then realize they forgot to tell you about a recent change to the security protocol:
+
+// You need to add 100000000000000 to the "Password start" value.
+
+// So, using the same example as before:
+
+// Seed: abcde
+// Password start: 60
+// Password length: 8
+
+// The actual password start value you would need to use in this example is 100000000000060. After running the string extension algorithm a bit longer, you can find the correct password in the extended string by looking at the 8 letters starting with the 100000000000060th letter: edebcaac.
+
+// Add 100000000000000 to your password start. What is the new password?
