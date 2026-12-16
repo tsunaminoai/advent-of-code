@@ -48,6 +48,22 @@ pub fn Grid(comptime T: type) type {
                 .cells = .init(alloc),
             };
         }
+        pub fn initFromString(alloc: Allocator, str: []const u8) !G {
+            var g = G.init(alloc);
+            errdefer g.deinit();
+            g.height = std.mem.count(u8, str, "\n") + 1;
+            g.width = (std.mem.indexOfScalar(u8, str, '\n') orelse unreachable) + 1;
+            var nl: usize = 0;
+            for (str, 0..) |ch, i| {
+                if (ch == '\n') {
+                    nl += 1;
+                    continue;
+                }
+                const pos = Position.init(@mod(i - nl, g.width), @divFloor(i - nl, g.width));
+                try g.put(.{ .contents = ch, .pos = pos });
+            }
+            return g;
+        }
         pub fn deinit(self: *G) void {
             self.cells.deinit();
         }
@@ -64,6 +80,15 @@ pub fn Grid(comptime T: type) type {
                 return self.cells.get(pos);
             }
             return null;
+        }
+        pub fn format(self: G, writer: *std.Io.Writer) !void {
+            var it = self.cells.iterator();
+            var i: usize = 0;
+            while (it.next()) |ch| {
+                if (@mod(i, self.width) == 0) try writer.writeAll("\n");
+                try writer.print("{c}", .{ch.value_ptr.contents});
+                i += 1;
+            }
         }
     };
 }
