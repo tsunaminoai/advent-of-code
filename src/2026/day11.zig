@@ -6,9 +6,10 @@ pub const DayNumber = 11;
 pub const data = @embedFile("data/day11.txt");
 
 pub fn part1(allocator: std.mem.Allocator, input: []const u8) !i64 {
-    _ = allocator;
-    _ = input;
-    return 0;
+    _ = allocator; // autofix
+    var cpu = CPU.init(2026);
+    try cpu.proc(input);
+    return cpu.acc;
 }
 
 pub fn part2(allocator: std.mem.Allocator, input: []const u8) !i64 {
@@ -16,6 +17,47 @@ pub fn part2(allocator: std.mem.Allocator, input: []const u8) !i64 {
     _ = input;
     return 0;
 }
+
+const CPU = struct {
+    acc: i64,
+    pub fn init(initial_value: i64) CPU {
+        return .{
+            .acc = initial_value,
+        };
+    }
+    fn number(self: CPU, str: []const u8) !i64 {
+        if (std.mem.eql(u8, str, "acc")) return self.acc;
+        return std.fmt.parseInt(i64, str, 10) catch |e| {
+            std.debug.print("Cant parse '{s}' to int\n", .{str});
+            return e;
+        };
+    }
+    pub fn proc(self: *CPU, lines: []const u8) !void {
+        var it = std.mem.tokenizeScalar(u8, lines, '\n');
+        while (it.next()) |line|
+            try self.proc_line(line);
+    }
+    pub fn proc_line(self: *CPU, line: []const u8) !void {
+        var it = std.mem.tokenizeScalar(u8, line, ' ');
+        _ = it.next();
+        _ = it.next();
+        if (std.mem.find(u8, it.rest(), "if ")) |pos| {
+            var it2 = std.mem.tokenizeScalar(u8, it.rest()[pos + 3 ..], ' ');
+            const a = try self.number(it2.next().?);
+            const op = it2.next().?;
+            const b = try self.number(it2.next().?);
+            if (op[0] == '<') {
+                if (a >= b) return;
+            } else {
+                if (a <= b) return;
+            }
+        }
+        const a = try self.number(it.next().?);
+        const op = it.next().?;
+        const b = try self.number(it.next().?);
+        self.acc = if (op[0] == '+') a + b else a - b;
+    }
+};
 
 test "part 1" {
     const example =
