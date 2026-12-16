@@ -141,7 +141,7 @@ test "part 1" {
     ;
 
     const result = try part1(std.testing.allocator, example);
-    std.debug.print("result: {any}\n", .{result});
+    // std.debug.print("result: {any}\n", .{result});
     try std.testing.expectEqual(0, result);
     // try std.testing.expectEqual(Point{ .x = 10185, .y = 13797 }, result);
 }
