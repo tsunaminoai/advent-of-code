@@ -1,5 +1,7 @@
 const std = @import("std");
 
+const g = @import("util").grid;
+
 pub const DayNumber = 12;
 
 // Automatically embedded at compile time
